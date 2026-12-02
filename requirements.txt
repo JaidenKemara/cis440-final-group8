@@ -1,0 +1,6 @@
+google-genai
+google-cloud-dlp
+google-cloud-storage
+google-cloud-bigquery
+google-cloud-modelarmor
+flask
