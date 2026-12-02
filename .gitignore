@@ -1,0 +1,34 @@
+# EdHR conversation logs
+conversation_log.jsonl
+*.jsonl
+*.log
+logs/
+
+# Credentials and authentication
+.env
+.env.*
+!.env.example
+credentials.json
+service-account*.json
+service_account*.json
+application_default_credentials.json
+*.pem
+*.key
+
+# Local employee data and test results
+data/
+redteam_results.csv
+
+# Python cache and virtual environments
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
