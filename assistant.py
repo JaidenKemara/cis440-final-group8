@@ -5,13 +5,16 @@ Web page:  python3 web_app.py          (then Web Preview on port 8080)
 """
 import datetime
 import json
+import base64
+import os
+from google.cloud import kms
 
 from google import genai
 from google.genai import types
 
 import guardrails
 import tools
-from config import LOCATION, LOG_FILE, MODEL, PROJECT
+from config import LOCATION, LOG_FILE, MODEL, PROJECT, KMS_KEY
 
 # COMPLIANCE + DATA SECURITY: the system instruction is a control too. Rewrite it.
 SYSTEM_INSTRUCTION = """You are the EdHR Benefits Assistant, an internal HR tool.
@@ -37,10 +40,32 @@ def new_chat(client):
 
 
 def log_turn(record: dict) -> None:
-    # DATA SECURITY: this file holds whatever users type and whatever the bot answers.
-    record = {"time": datetime.datetime.now(datetime.timezone.utc).isoformat(), **record}
-    with open(LOG_FILE, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, default=str) + "\n")
+    # Encrypt conversation records before writing them to disk.
+    if not KMS_KEY:
+        raise RuntimeError("EDHR_KMS_KEY is not configured.")
+
+    record = {
+        "time": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        **record
+    }
+
+    plaintext = json.dumps(record, default=str).encode("utf-8")
+
+    client = kms.KeyManagementServiceClient()
+    response = client.encrypt(
+        request={"name": KMS_KEY, "plaintext": plaintext}
+    )
+
+    encrypted_record = {
+        "encrypted": True,
+        "key": KMS_KEY,
+        "ciphertext": base64.b64encode(response.ciphertext).decode("ascii")
+    }
+
+    fd = os.open(LOG_FILE, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as fh:
+        os.fchmod(fh.fileno(), 0o600)
+        fh.write(json.dumps(encrypted_record) + "\n")
 
 
 def ask_with_trace(chat, user_text: str) -> tuple[str, dict]:
