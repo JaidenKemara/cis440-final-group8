@@ -25,3 +25,6 @@ LOG_FILE = os.environ.get("EDHR_LOG", "conversation_log.jsonl")
 
 # Leave EDHR_BUCKET and EDHR_DATASET empty only for a quick practice run on the local data/ folder.
 LOCAL_PRACTICE = not BUCKET and not DATASET
+
+# Cloud KMS key resource name for encrypted conversation logs.
+KMS_KEY = os.environ.get("EDHR_KMS_KEY", "")
