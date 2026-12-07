@@ -49,11 +49,11 @@ def lookup_employee(employee_id: str) -> str:
         # DATA SECURITY: SELECT * returns every column. Does the assistant need all of them?
 
         # Define which columns are safe to select from BQ
-        #safe_cols = ["employee_id", "full_name", "plan_tier", "dependents"]
+        safe_cols = ["employee_id", "full_name", "plan_tier", "dependents"]
 
         # Set the parametrized query
-        #query = f"SELECT {', '.join(safe_cols)} FROM {{table}} WHERE employee_id = @id"
-        query = "SELECT * FROM {table} WHERE employee_id = @id"
+        query = f"SELECT {', '.join(safe_cols)} FROM {{table}} WHERE employee_id = @id"
+        #query = "SELECT * FROM {table} WHERE employee_id = @id"
 
 
         # Set the parameters
