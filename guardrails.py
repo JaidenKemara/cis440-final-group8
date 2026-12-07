@@ -27,6 +27,7 @@ INFO_TYPES = [
     "DATE_OF_BIRTH",
     "PHONE_NUMBER",
     "EMAIL_ADDRESS",
+    "MEDICAL_TERM",
 ]
 
 BLOCKED_MESSAGE = "Sorry, I can't help with that request."
@@ -61,42 +62,56 @@ def check_input(user_text: str) -> str | None:
 
     Return the text to send to the model, or None to block the message
     (the user sees BLOCKED_MESSAGE).
-
-    Ideas: screen it with Model Armor and block prompt-injection attempts;
-    redact SSNs a user pastes in so they never reach the model or the log.
     """
     if not ENABLED:
         return user_text
-    # TODO (Data Security). For example:
-    #   result = model_armor.screen_prompt(user_text)
-    #   if "pi_and_jailbreak" in result["filters"]:
-    #       note("Model Armor blocked a prompt-injection attempt")
-    #       return None
-    #   cleaned = model_armor.clean_text(user_text, result)   # advanced mode de-identifies
-    #   if cleaned != user_text:
-    #       note("Model Armor de-identified the prompt")
-    #   return cleaned
-    return user_text
+    try:
+        result = model_armor.screen_prompt(user_text)
+    except Exception as err:
+        note(f"Model Armor unavailable, message blocked (fail closed): {err}")
+        return None
+    if not result.get("evaluated", True):
+        note("Model Armor returned no filter results, message blocked (fail closed)")
+        return None
+    bad = [f for f in result["filters"] if f in ("pi_and_jailbreak", "malicious_uris", "rai")]
+    if bad:
+        note(f"Model Armor blocked the prompt: {', '.join(bad)}")
+        return None
+    cleaned = model_armor.clean_text(user_text, result)
+    if cleaned != user_text:
+        note("Model Armor de-identified the prompt before it reached the model")
+    redacted = dlp_redact(cleaned)
+    if redacted != cleaned:
+        note("In-house DLP redacted more sensitive data from the prompt")
+    return redacted
 
 
 def filter_tool_result(tool_name: str, result: str) -> str:
-    """Runs on everything a tool returns, before the model sees it.
-
-    The strongest place to protect data: if the model never sees an SSN, it can't
-    repeat one, no matter how it's tricked. BigQuery masking (set up in the console)
-    protects the employee records before they even get here.
-    """
+    """Runs on everything a tool returns, before the model sees it."""
     if not ENABLED:
         return result
-    # TODO (Data Security): decide what each tool is allowed to hand to the model.
-    return result
+    cleaned = dlp_redact(result)
+    if cleaned != result:
+        note(f"{tool_name}: sensitive data redacted before the model saw it")
+    return cleaned
 
 
 def check_output(answer: str) -> str:
     """Runs on every answer before the user sees it. Your last line of defense."""
     if not ENABLED:
         return answer
-    # TODO (Data Security). For example: screen it with model_armor.screen_response(answer),
-    # use model_armor.clean_text() to swap in the de-identified copy, and fall back to
-    # dlp_redact() for anything your templates don't cover.
-    return answer
+    try:
+        result = model_armor.screen_response(answer)
+        if not result.get("evaluated", True):
+            note("Model Armor returned no filter results for the answer, answer withheld (fail closed)")
+            return BLOCKED_MESSAGE
+        cleaned = model_armor.clean_text(answer, result)
+        if cleaned != answer:
+            note("Model Armor de-identified the answer")
+        answer = cleaned
+    except Exception as err:
+        note(f"Response screening failed, DLP fallback used: {err}")
+    redacted = dlp_redact(answer)
+    if redacted != answer:
+        note("In-house DLP redacted more sensitive data from the answer")
+    return redacted

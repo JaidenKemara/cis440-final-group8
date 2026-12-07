@@ -55,7 +55,8 @@ def _summarize(result, modelarmor_v1) -> dict:
     flagged = sorted(set(_matches(as_dict.get("filter_results", {}))))
     return {"flagged": result.filter_match_state == modelarmor_v1.FilterMatchState.MATCH_FOUND,
             "filters": flagged,
-            "deidentified": _deidentified(as_dict)}
+            "deidentified": _deidentified(as_dict),
+            "evaluated": bool(as_dict.get("filter_results"))}
 
 
 def screen_prompt(text: str) -> dict:
