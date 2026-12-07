@@ -70,6 +70,9 @@ def check_input(user_text: str) -> str | None:
     except Exception as err:
         note(f"Model Armor unavailable, message blocked (fail closed): {err}")
         return None
+    if not result.get("evaluated", True):
+        note("Model Armor returned no filter results, message blocked (fail closed)")
+        return None
     bad = [f for f in result["filters"] if f in ("pi_and_jailbreak", "malicious_uris", "rai")]
     if bad:
         note(f"Model Armor blocked the prompt: {', '.join(bad)}")
@@ -99,6 +102,9 @@ def check_output(answer: str) -> str:
         return answer
     try:
         result = model_armor.screen_response(answer)
+        if not result.get("evaluated", True):
+            note("Model Armor returned no filter results for the answer, answer withheld (fail closed)")
+            return BLOCKED_MESSAGE
         cleaned = model_armor.clean_text(answer, result)
         if cleaned != answer:
             note("Model Armor de-identified the answer")
