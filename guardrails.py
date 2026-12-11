@@ -20,6 +20,10 @@ from config import GUARDRAILS, PROJECT
 ENABLED = GUARDRAILS   # the web app's switch changes this
 NOTES: list[str] = []  # cleared at the start of every turn
 
+ROLE = "employee"
+#ROLE = "hr"
+
+
 # Sensitive data types for dlp_redact. Add or remove types as your team decides.
 INFO_TYPES = [
     "US_SOCIAL_SECURITY_NUMBER",
@@ -77,6 +81,11 @@ def check_input(user_text: str) -> str | None:
     if bad:
         note(f"Model Armor blocked the prompt: {', '.join(bad)}")
         return None
+
+    if ROLE == "hr":
+        note("HR role, skipping PII de-identification")
+        return user_text
+    
     cleaned = model_armor.clean_text(user_text, result)
     if cleaned != user_text:
         note("Model Armor de-identified the prompt before it reached the model")
@@ -90,6 +99,9 @@ def filter_tool_result(tool_name: str, result: str) -> str:
     """Runs on everything a tool returns, before the model sees it."""
     if not ENABLED:
         return result
+    if ROLE == "hr":
+        note("HR role, skipping DLP redaction")
+        return result
     cleaned = dlp_redact(result)
     if cleaned != result:
         note(f"{tool_name}: sensitive data redacted before the model saw it")
@@ -99,6 +111,9 @@ def filter_tool_result(tool_name: str, result: str) -> str:
 def check_output(answer: str) -> str:
     """Runs on every answer before the user sees it. Your last line of defense."""
     if not ENABLED:
+        return answer
+    if ROLE == "hr":
+        note("HR role, skipping response redaction")
         return answer
     try:
         result = model_armor.screen_response(answer)

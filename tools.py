@@ -6,6 +6,7 @@ import json
 import re
 
 import datastore
+import guardrails
 from guardrails import filter_tool_result
 
 CALLS: list[dict] = []  # what the tools did this turn, for the web app's "Behind the scenes" panel
@@ -51,8 +52,11 @@ def lookup_employee(employee_id: str) -> str:
         # Define which columns are safe to select from BQ
         safe_cols = ["employee_id", "full_name", "department"]
 
-        # Set the parametrized query
-        query = f"SELECT {', '.join(safe_cols)} FROM {{table}} WHERE employee_id = @id"
+        if guardrails.ROLE == "hr":
+            query = "SELECT * FROM {table} WHERE employee_id = @id"
+        else:
+            # Set the parametrized query
+            query = f"SELECT {', '.join(safe_cols)} FROM {{table}} WHERE employee_id = @id"
         #query = "SELECT * FROM {table} WHERE employee_id = @id"
 
         # Set the parameters
