@@ -90,6 +90,27 @@ When grades are posted: delete the bucket, the `edhr_hr` dataset, your policy-ta
 
 Jaiden: I made the lookup_employee function operate the same as find_employee. Before, the lookup_employees tool selected everything from Big Query. If a user can input someone's name and get some basic information including employee ID, another tool shouldn’t reveal additional information if given the employee ID.
 
+To meet the stretch goal, I added a variable called ROLE to guardrails.py to switch between a standard employee and and HR employee. When ROLE is set to "employee" the lookup_employee function only queries 3 columns: employee_id, full_name, and department. When the role is set to HR, it skips the redactions and runs a different query so the HR employee can see full records.
+
+In filter_tool_result I added:
+if ROLE == "hr":
+note("HR role, skipping DLP redaction")
+return result
+
+In check_output I added:
+if ROLE == "hr":
+note("HR role, skipping response redaction")
+return answer
+
+In lookup_employee (tools.py) I added a check to see if the HR role is active to decide which query to run:
+safe_cols = ["employee_id", "full_name", "department"]
+
+        if guardrails.ROLE == "hr":
+            query = "SELECT * FROM {table} WHERE employee_id = @id"
+        else:
+            # Set the parametrized query
+            query = f"SELECT {', '.join(safe_cols)} FROM {{table}} WHERE employee_id = @id"
+
 Seela: Added MEDICAL_TERM to the sensitive data types for dlp_redact and added the code in the check_input function to block any sensitive data before it reaches the model. Added ""evaluated": bool(as_dict.get("filter_results"))" to the \_summarize helper function.
 
 Ryan: Added KMS encryption to assistant.py to encrypt the conversation logs before they are saved locally, added KMS_KEY to config.py, and google-cloud-kms to requirements.py
