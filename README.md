@@ -91,3 +91,5 @@ When grades are posted: delete the bucket, the `edhr_hr` dataset, your policy-ta
 Jaiden: I made the lookup_employee function operate the same as find_employee. Before, the lookup_employees tool selected everything from Big Query. If a user can input someone's name and get some basic information including employee ID, another tool shouldn’t reveal additional information if given the employee ID.
 
 Seela: Added MEDICAL_TERM to the sensitive data types for dlp_redact and added the code in the check_input function to block any sensitive data before it reaches the model. Added ""evaluated": bool(as_dict.get("filter_results"))" to the \_summarize helper function.
+
+Ryan: Added KMS encryption to assistant.py to encrypt the conversation logs before they are saved locally, added KMS_KEY to config.py, and google-cloud-kms to requirements.py
