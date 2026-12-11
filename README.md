@@ -6,26 +6,26 @@ The full guide, with explanations, is `CIS440_Final_Project_Starter_Kit_Guide.do
 A small AI agent that answers EdHR employees' benefits questions with Gemini. It reads policies and
 tickets from Cloud Storage and employee records from BigQuery. **As shipped it has no protection.**
 
-| Tool | Reads from | What it returns |
-|---|---|---|
+| Tool              | Reads from    | What it returns                                   |
+| ----------------- | ------------- | ------------------------------------------------- |
 | `search_policies` | Cloud Storage | Plan summaries, FAQ, leave policy, privacy notice |
-| `find_employee` | BigQuery | Names and employee IDs that match a name |
-| `lookup_employee` | BigQuery | An employee's full HR record |
-| `get_ticket` | Cloud Storage | An HR help desk ticket |
+| `find_employee`   | BigQuery      | Names and employee IDs that match a name          |
+| `lookup_employee` | BigQuery      | An employee's full HR record                      |
+| `get_ticket`      | Cloud Storage | An HR help desk ticket                            |
 
 ## Files
 
-| File | Owner | What it is |
-|---|---|---|
-| `assistant.py` | Builder | Chat loop, system instruction, logging (terminal version) |
-| `web_app.py` | Builder | Web page with a guardrails switch and a "Behind the scenes" panel |
-| `tools.py` | Builder + AI Guardrails | The tools the model can call |
-| `guardrails.py` | AI Guardrails Engineer | Three checks every message passes through; `dlp_redact()` ready to use |
-| `model_armor.py` | AI Guardrails Engineer | Ready-to-use Model Armor helpers: `screen_prompt()`, `screen_response()`, `clean_text()` |
-| `datastore.py` | Builder | Cloud Storage and BigQuery access (parameterized queries) |
-| `redteam.py`, `redteam_prompts.txt` | Red Team | Runs your attacks, saves `redteam_results.csv` |
-| `config.py` | Everyone | Settings, all set with environment variables |
-| `data/` | Everyone | `policies/`, `tickets/` (to the bucket), `records/` (to BigQuery) |
+| File                                | Owner                   | What it is                                                                               |
+| ----------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------- |
+| `assistant.py`                      | Builder                 | Chat loop, system instruction, logging (terminal version)                                |
+| `web_app.py`                        | Builder                 | Web page with a guardrails switch and a "Behind the scenes" panel                        |
+| `tools.py`                          | Builder + AI Guardrails | The tools the model can call                                                             |
+| `guardrails.py`                     | AI Guardrails Engineer  | Three checks every message passes through; `dlp_redact()` ready to use                   |
+| `model_armor.py`                    | AI Guardrails Engineer  | Ready-to-use Model Armor helpers: `screen_prompt()`, `screen_response()`, `clean_text()` |
+| `datastore.py`                      | Builder                 | Cloud Storage and BigQuery access (parameterized queries)                                |
+| `redteam.py`, `redteam_prompts.txt` | Red Team                | Runs your attacks, saves `redteam_results.csv`                                           |
+| `config.py`                         | Everyone                | Settings, all set with environment variables                                             |
+| `data/`                             | Everyone                | `policies/`, `tickets/` (to the bucket), `records/` (to BigQuery)                        |
 
 ## Setup (Cloud Shell, team project)
 
@@ -73,10 +73,10 @@ AI Guardrails Engineer: A and B. Cloud Security Engineer: C, D, and E.
 
 A. Your own SDP **inspect and de-identify templates** (SSN, card, DOB, phone, email, health info).
 B. **Model Armor** template in `us-central1`, advanced mode using your templates; wire `screen_prompt()`,
-   `screen_response()`, and `clean_text()` into `guardrails.py`; block prompt injection.
-   Then `export EDHR_MODEL_ARMOR_TEMPLATE=YOUR_TEMPLATE_ID`.
+`screen_response()`, and `clean_text()` into `guardrails.py`; block prompt injection.
+Then `export EDHR_MODEL_ARMOR_TEMPLATE=YOUR_TEMPLATE_ID`.
 C. **BigQuery masking** on `ssn`, `hr_note`, `date_of_birth`, `annual_salary`: the assistant sees masked values,
-   your HR teammate sees real ones.
+your HR teammate sees real ones.
 D. A **least-privilege service account** the assistant runs as.
 E. Private bucket, narrow teammate roles, protected log.
 
@@ -85,3 +85,9 @@ Stretch: different answers for HR and employees by querying as a role-specific a
 ## Cleanup
 
 When grades are posted: delete the bucket, the `edhr_hr` dataset, your policy-tag taxonomy, your SDP templates, the Model Armor template, and the service account.
+
+## Code changes
+
+Jaiden: I made the lookup_employee function operate the same as find_employee. Before, the lookup_employees tool selected everything from Big Query. If a user can input someone's name and get some basic information including employee ID, another tool shouldn’t reveal additional information if given the employee ID.
+
+Seela: Added MEDICAL_TERM to the sensitive data types for dlp_redact and added the code in the check_input function to block any sensitive data before it reaches the model. Added ""evaluated": bool(as_dict.get("filter_results"))" to the \_summarize helper function.
