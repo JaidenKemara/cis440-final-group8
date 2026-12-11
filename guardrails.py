@@ -81,10 +81,6 @@ def check_input(user_text: str) -> str | None:
     if bad:
         note(f"Model Armor blocked the prompt: {', '.join(bad)}")
         return None
-
-    if ROLE == "hr":
-        note("HR role, skipping PII de-identification")
-        return user_text
     
     cleaned = model_armor.clean_text(user_text, result)
     if cleaned != user_text:
