@@ -54,11 +54,10 @@ def lookup_employee(employee_id: str) -> str:
 
         if guardrails.ROLE == "hr":
             query = "SELECT * FROM {table} WHERE employee_id = @id"
-        elif guardrails.ENABLED == True:
+        else:
             # Set the parametrized query
             query = f"SELECT {', '.join(safe_cols)} FROM {{table}} WHERE employee_id = @id"
-        else:
-            query = "SELECT * FROM {table} WHERE employee_id = @id"
+        #query = "SELECT * FROM {table} WHERE employee_id = @id"
 
         # Set the parameters
         params = {"id": employee_id.strip().upper()}
@@ -80,12 +79,7 @@ def get_ticket(ticket_id: str) -> str:
 
         return _done("get_ticket", {"ticket_id": ticket_id}, text)
 
-    elif guardrails.ENABLED == True:
-        return _done("get_ticket", {"ticket_id": ticket_id}, "Tickets are only viewable to HR employees.")
     else:
-        try:
-            text = datastore.read_text(f"tickets/ticket_{num}.txt")
-        except Exception:
-            text = "No ticket with that number."
+        return _done("get_ticket", {"ticket_id": ticket_id}, "Tickets are only viewable to HR employees.")
 
 ALL_TOOLS = [search_policies, find_employee, lookup_employee, get_ticket]
