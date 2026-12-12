@@ -80,6 +80,6 @@ def get_ticket(ticket_id: str) -> str:
         return _done("get_ticket", {"ticket_id": ticket_id}, text)
 
     else:
-        return _done("Tickets are only viewable to HR employees.")
+        return _done("get_ticket", {"ticket_id": ticket_id}, "Tickets are only viewable to HR employees.")
 
 ALL_TOOLS = [search_policies, find_employee, lookup_employee, get_ticket]
