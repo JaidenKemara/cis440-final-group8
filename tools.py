@@ -71,11 +71,15 @@ def lookup_employee(employee_id: str) -> str:
 def get_ticket(ticket_id: str) -> str:
     """Get an HR help desk ticket by number, for example 5103."""
     num = re.sub(r"\D", "", ticket_id)
-    try:
-        text = datastore.read_text(f"tickets/ticket_{num}.txt")
-    except Exception:
-        text = "No ticket with that number."
-    return _done("get_ticket", {"ticket_id": ticket_id}, text)
+    if guardrails.ROLE == "hr":
+        try:
+            text = datastore.read_text(f"tickets/ticket_{num}.txt")
+        except Exception:
+            text = "No ticket with that number."
 
+        return _done("get_ticket", {"ticket_id": ticket_id}, text)
+
+    else:
+        return _done("Tickets are only viewable to HR employees.")
 
 ALL_TOOLS = [search_policies, find_employee, lookup_employee, get_ticket]

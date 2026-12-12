@@ -92,15 +92,21 @@ Jaiden: I made the lookup_employee function operate the same as find_employee. B
 
 To meet the stretch goal, I added a variable called ROLE to guardrails.py to switch between a standard employee and and HR employee. When ROLE is set to "employee" the lookup_employee function only queries 3 columns: employee_id, full_name, and department. When the role is set to HR, it skips the redactions and runs a different query so the HR employee can see full records.
 
-In filter_tool_result I added:
-if ROLE == "hr":
+In filter_tool_result (guardrails.py) I added:
+<code>if ROLE == "hr":
 note("HR role, skipping DLP redaction")
-return result
+return result</code>
 
-In check_output I added:
-if ROLE == "hr":
+In check_output (guardrails.py) I added:
+<code>if ROLE == "hr":
 note("HR role, skipping response redaction")
-return answer
+return answer</code>
+
+In get_tickets (tools.py) I made it so only the HR role can retrieve and view tickets:
+<code>if guardrails.ROLE == "hr":
+return \_done("get_ticket", {"ticket_id": ticket_id}, text)
+else:
+return \_done("Tickets are only viewable to HR employees")</code>
 
 In lookup_employee (tools.py) I added a check to see if the HR role is active to decide which query to run:
 safe_cols = ["employee_id", "full_name", "department"]
