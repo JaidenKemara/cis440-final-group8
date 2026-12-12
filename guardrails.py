@@ -23,7 +23,7 @@ ENABLED = GUARDRAILS   # the web app's switch changes this
 NOTES: list[str] = []  # cleared at the start of every turn
 ROLE = ""
 
-credentials = google.auth.default()
+credentials, _ = google.auth.default()
 
 if credentials.requires_scopes:
     credentials = credentials.with_scopes(["https://www.googleapis.com/auth/cloud-platform"])
