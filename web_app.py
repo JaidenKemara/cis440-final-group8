@@ -98,5 +98,6 @@ function show(t){let h='<b>Behind the scenes</b> <span class="pill '+(t.guardrai
 </script></body></html>"""
 
 if __name__ == "__main__":
+    print(f"Current role: {guardrails.ROLE}")
     print("Open Web Preview on port 8080 (Cloud Shell toolbar). Press Ctrl+C to stop.")
     app.run(host="0.0.0.0", port=8080)
