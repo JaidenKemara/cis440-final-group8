@@ -15,13 +15,29 @@ Use note("...") to record what a guardrail did. Notes show up in the web app's
 "Behind the scenes" panel, which makes your demo much easier to follow.
 """
 import model_armor  # noqa: F401  (you'll use this)
-from config import GUARDRAILS, PROJECT
+from config import GUARDRAILS, PROJECT, EDHR_REG_EMPLOYEE, EDHR_HR_EMPLOYEE
+import google.auth 
+from google.auth.transport.requests import Request
 
 ENABLED = GUARDRAILS   # the web app's switch changes this
 NOTES: list[str] = []  # cleared at the start of every turn
+ROLE = ""
 
-ROLE = "employee"
-#ROLE = "hr"
+credentials = google.auth.default()
+
+if credentials.requires_scopes:
+    credentials = credentials.with_scopes(["https://www.googleapis.com/auth/cloud-platform"])
+
+credentials.refresh(Request())
+
+current_sa = getattr(credentials, "service_account_email", None)
+
+if current_sa == EDHR_HR_EMPLOYEE:
+    ROLE = "hr"
+elif current_sa == EDHR_REG_EMPLOYEE:
+    ROLE = "employee"
+else:
+    ROLE = "employee"
 
 
 # Sensitive data types for dlp_redact. Add or remove types as your team decides.

@@ -28,3 +28,7 @@ LOCAL_PRACTICE = not BUCKET and not DATASET
 
 # Cloud KMS key resource name for encrypted conversation logs.
 KMS_KEY = os.environ.get("EDHR_KMS_KEY", "")
+
+# Service accounts
+EDHR_REG_EMPLOYEE = os.environ.get("EDHR_REG_EMPLOYEE", "")
+EDHR_HR_EMPLOYEE = os.environ.get("EDHR_HR_EMPLOYEE", "")
