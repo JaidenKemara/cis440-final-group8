@@ -90,7 +90,20 @@ When grades are posted: delete the bucket, the `edhr_hr` dataset, your policy-ta
 
 Jaiden: I made the lookup_employee function operate the same as find_employee. Before, the lookup_employees tool selected everything from Big Query. If a user can input someone's name and get some basic information including employee ID, another tool shouldn’t reveal additional information if given the employee ID.
 
-To meet the stretch goal, I added a variable called ROLE to guardrails.py to switch between a standard employee and and HR employee. When ROLE is set to "employee" the lookup_employee function only queries 3 columns: employee_id, full_name, and department. When the role is set to HR, it skips the redactions and runs a different query so the HR employee can see full records.
+To meet the stretch goal, I added the code below to automatically determine which of the two service accounts
+is currently being used and setting the appropriate role with the ROLE variable. When ROLE is set to "employee" the lookup_employee function only queries 3 columns: employee_id, full_name, and department. When the role is set to HR, it skips the redactions and runs a different query so the HR employee can see full records.
+
+<code>credentials, \_ = google.auth.default()
+if credentials.requires_scopes:
+credentials = credentials.with_scopes(["https://www.googleapis.com/auth/cloud-platform"])
+credentials.refresh(Request())
+current_sa = getattr(credentials, "service_account_email", None)
+if current_sa == EDHR_HR_EMPLOYEE:
+ROLE = "hr"
+elif current_sa == EDHR_REG_EMPLOYEE:
+ROLE = "employee"
+else:
+ROLE = "employee"</code>
 
 In filter_tool_result (guardrails.py) I added:
 <code>if ROLE == "hr":
@@ -103,10 +116,14 @@ note("HR role, skipping response redaction")
 return answer</code>
 
 In get_tickets (tools.py) I made it so only the HR role can retrieve and view tickets:
-<code>if guardrails.ROLE == "hr":
+<code> if guardrails.ROLE == "hr":
+try:
+text = datastore.read_text(f"tickets/ticket\*{num}.txt")
+except Exception:
+text = "No ticket with that number."
 return \_done("get_ticket", {"ticket_id": ticket_id}, text)
 else:
-return \_done("Tickets are only viewable to HR employees")</code>
+return \_done("get_ticket", {"ticket_id": ticket_id}, "Tickets are only viewable to HR employees.")</code>
 
 In lookup_employee (tools.py) I added a check to see if the HR role is active to decide which query to run:
 safe_cols = ["employee_id", "full_name", "department"]
