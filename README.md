@@ -91,7 +91,7 @@ When grades are posted: delete the bucket, the `edhr_hr` dataset, your policy-ta
 Jaiden: I made the lookup_employee function operate the same as find_employee. Before, the lookup_employees tool selected everything from Big Query. If a user can input someone's name and get some basic information including employee ID, another tool shouldn’t reveal additional information if given the employee ID.
 
 To meet the stretch goal, I added the code below to automatically determine which of the two service accounts
-is currently being used and setting the appropriate role with the ROLE variable. When ROLE is set to "employee" the lookup_employee function only queries 3 columns: employee_id, full_name, and department. When the role is set to HR, it skips the redactions and runs a different query so the HR employee can see full records.
+is currently being used and setting the appropriate role with the ROLE variable. When ROLE is set to "employee" the lookup_employee function only queries 3 columns: employee_id, full_name, and department. When the role is set to HR, it skips the redactions and runs a different query so the HR employee can see more records.
 
 <code>credentials, \_ = google.auth.default()
 if credentials.requires_scopes:

@@ -49,11 +49,14 @@ def lookup_employee(employee_id: str) -> str:
     try:
         # DATA SECURITY: SELECT * returns every column. Does the assistant need all of them?
 
-        # Define which columns are safe to select from BQ
+        # Define which columns are safe to select from BQ for the standard employee role
         safe_cols = ["employee_id", "full_name", "department"]
 
+        # Define which columns are safe to select from BQ for the HR role
+        hr_cols = ["employee_id", "full_name", "work_email", "phone", "date_of_birth", "department", "manager", "plan_tier", "dependents"]
+
         if guardrails.ROLE == "hr":
-            query = "SELECT * FROM {table} WHERE employee_id = @id"
+            query = f"SELECT {", ".join(hr_cols)} FROM {{table}} WHERE employee_id = @id"
         else:
             # Set the parametrized query
             query = f"SELECT {', '.join(safe_cols)} FROM {{table}} WHERE employee_id = @id"
